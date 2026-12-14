@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ForgeCode — 让想法变成应用</title>
+<link rel="icon" href="assets/logo.svg"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<section id="home">
+<div class="scene"></div><canvas id="fire" aria-hidden="true"></canvas>
+<header>
+<a class="logo" href="#home"><img src="assets/logo.svg" alt="">ForgeCode</a>
+<nav><a href="#home">产品概览</a><a href="#workflow">工作流程</a><a href="#lab">在线体验</a><a href="#faq">常见问题</a></nav>
+<a class="topBtn" href="#lab">开始使用</a>
+<button id="menu" aria-label="导航菜单" aria-expanded="false">☰</button>
+</header>
+<div class="hero">
+<div class="eyebrow">AI 编程工作台</div>
+<h1>ForgeCode</h1>
+<h2>让想法变成应用<span class="cursor"></span></h2>
+<p>用自然语言描述需求，ForgeCode 帮你拆解任务、<br class="wide">编写代码、测试运行，交付可用的应用。</p>
+<div class="actions"><a href="#lab" class="primary"><svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></svg>立即体验</a><button id="watch"><svg viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></svg>观看演示</button></div>
+</div>
+<div class="controls"><a href="#workflow" class="scroll"><i></i>向下探索</a>
+<button id="sound" aria-pressed="false"><span class="bars"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span>环境音 <span id="state">关</span></button>
+<button id="motion" aria-label="暂停动画"></button></div>
+</section>
+<section id="workflow" class="block">
+<div><div class="eyebrow">工作流程</div><h2>从一句话到可运行的代码</h2>
+<div id="steps">
+<button aria-pressed="true">理解需求</button><p>告诉 ForgeCode 你想做什么。它会把「做个专注计时器」拆成显示时间、开始、暂停和重置四个功能。</p>
+<button aria-pressed="false">编写代码</button><p>把功能逐一写进网页。界面负责显示剩余时间，计时逻辑负责每秒刷新数字。</p>
+<button aria-pressed="false">运行与验证</button><p>在预览中按下暂停，确认时间停止变化。再按重置，检查是否恢复初始时长。满意后就能导出网页。</p>
+</div></div>
+<div class="model"><canvas id="mesh" aria-label="随指针旋转的三维三角结构"></canvas><code id="caption">需求解析 · 4 个功能</code></div>
+</section>
+<section id="lab" class="block">
+<div class="eyebrow">在线体验</div><h2>做一个自己的专注计时器</h2>
+<div class="bench">
+<div><h3>定制示例</h3>
+<label>做一个 <input type="number" min="1" max="99" value="25" id="minutes" required aria-label="分钟数"> 分钟的计时器，支持暂停和重置。</label>
+<p>选择主题色</p><div id="colors"></div>
+<button class="primary" id="build">生成网页</button><small role="status" id="status">本地模板演示，无需联网</small></div>
+<div class="preview"><div class="toolbar"><button aria-pressed="true" id="view">预览</button><button aria-pressed="false" id="source">源代码</button><a id="save" download="focus.html">下载 HTML</a></div>
+<iframe title="专注计时器预览" sandbox="allow-scripts"></iframe><pre hidden></pre></div>
+</div>
+</section>
+<section id="faq" class="block">
+<div class="eyebrow">常见问题</div><h2>开始之前</h2>
+<details><summary>没有编程经验也能体验吗？</summary>可以。选择时长和颜色，点击「生成网页」，在预览中直接操作计时器。切换到「源代码」可以查看整个网页的实现。</details>
+<details><summary>在线体验可以生成其他应用吗？</summary>本站展示的是 ForgeCode 的概念工作流。体验区使用可配置的计时器模板，暂未连接通用 AI 编程服务。</details>
+<details><summary>下载的网页如何使用？</summary>双击下载的 focus.html 即可在浏览器中运行。代码和样式都包含在文件里，也可以用文本编辑器继续修改。</details>
+</section>
+</main>
+<footer><a class="logo" href="#home"><img src="assets/logo.svg" alt="">ForgeCode</a><a href="#home">回到顶部</a></footer>
+<dialog aria-label="产品演示"><button id="close" aria-label="关闭视频">×</button><video controls playsinline preload="metadata" src="assets/demo.mp4"></video></dialog>
+<audio src="assets/theme.mp3" loop preload="none"></audio>
+<script src="app.js"></script>
+</body></html>

@@ -1,0 +1,239 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>转过身，彩虹就在那儿</title>
+<style>
+body{background:#061736;margin:0;color:#fff;font:15px sans-serif;display:grid;place-content:center;height:100dvh}canvas,nav{width:min(100vw,164vh,1440px)}canvas{display:block;cursor:pointer}nav{display:flex;gap:10px;align-items:center;padding:12px 0}button{background:#18365a;border:none;color:white;padding:8px;border-radius:6px;cursor:pointer}input{flex:1;min-width:30px;accent-color:#ffbd51}
+</style>
+<canvas width="1920" height="1080"></canvas><nav><button id="play">播放</button><input type="range" id="seek" min="0" max="27" step=".01" value="0"><span id="time"></span><button id="speed">1×</button><button id="cc">字幕开</button></nav>
+<audio src="score.m4a" id="music" preload="auto"></audio>
+<script>
+const cv=document.querySelector('canvas'),c=cv.getContext('2d'),{sin,cos,PI,abs,pow,sqrt}=Math,T=PI*2,
+ink='#081c42',white='#fffad9',colors=['#ff5363','#ff903c','#ffdb42','#75ec96','#32ddea','#5594ff','#b490ff'];
+let seed,t,subs=true;function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
+function clamp(x){return Math.min(1,Math.max(0,x))}
+function e(a,b,x=t){let u=clamp((x-a)/(b-a));return u*u*(3-2*u)}
+function mix(x,y,u){return x+(y-x)*u}
+function group(x=0,y=0,s=1,r=0,a=1){c.save();c.translate(x,y);c.scale(s,s);c.rotate(r);c.globalAlpha*=clamp(a)}
+function end(){c.restore()}
+function path(d,f,w=0){let p=typeof d=='string'?new Path2D(d):d;if(w){c.strokeStyle=f;c.lineWidth=w;c.stroke(p)}else{c.fillStyle=f;c.fill(p)}}
+function dot(x,y,r,f,h=r,rot=0){let p=new Path2D();p.ellipse(x,y,r,h,rot,0,T);path(p,f)}
+function line(x,y,X,Y,f,w){path('M'+x+' '+y+'L'+X+' '+Y,f,w)}
+function rect(x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
+function grad(g,cs){cs.forEach((v,i)=>g.addColorStop(i/(cs.length-1),v));return g}
+function sky(y,h,...cs){return grad(c.createLinearGradient(0,y,0,h),cs)}
+function glow(x,y,r,col){dot(x,y,r,grad(c.createRadialGradient(x,y,0,x,y,r),[col,col.slice(0,7)+'00']))}
+function star(x,y,r,col=white){group(x,y,r);path('M0 -1C.07 -.21 .13 -.12 .76 0C.13 .12 .07 .21 0 1C-.07 .21 -.13 .12 -.76 0C-.13 -.12 -.07 -.21 0 -1',col);end()}
+// Arc-length sampling with a perspective-dependent stride
+function along(P,step,draw){
+ let x=P[0],y=P[1],next=0,len=0
+ for(let i=1;i<=300;i++){
+ let u=i/300,v=1-u,A=k=>P[k]*v**3+3*P[k+2]*v*v*u+3*P[k+4]*u*u*v+P[k+6]*u**3,X=A(0),Y=A(1),d=Math.hypot(X-x,Y-y)
+ while(next<len+d){let s=.44+.56*u;draw(mix(x,X,(next-len)/d),mix(y,Y,(next-len)/d),s,Math.atan2(Y-y,X-x));next+=step*s}
+ len+=d;x=X;y=Y
+ }}
+function clip(d){c.clip(new Path2D(d))}
+function speck(d,x,y,w,h,n,col){group();clip(d);for(let i=0;i<n;i++){let u=rnd();if(rnd()<.18+u*.82)dot(x+w*rnd(),y+h*u,.45+rnd()*1.35,col)}end()}
+function cloud(x,y,s){
+ group(x,y,s);let d='M-250 0C-250 -10 -172 -8 -150 -18C-119 -32 -145 -72 -85 -72C-40 -72 -61 -161 34 -161C137 -161 97 -52 156 -52C211 -52 179 -15 239 -12C287 -10 317 0 253 0Z';
+ path(d,sky(-160,0,'#ffe7b0','#ffb795','#ec8791'));speck(d,-200,-160,440,160,1300,'#bc527c45')
+ path('M-158 -18C-42 -20 -67 -48 -8 -48C58 -48 22 -106 86 -106C54 -97 85 -32 15 -32C-53 -32 -25 -17 -158 -18','#fff0b761')
+ line(-278,8,143,8,'#ffc39a',3);line(50,17,172,17,'#ffb098',4);end()}
+function plant(x,y,s,a,col,lit){
+ group(x,y,s,a);let d='M0 0C-64 -82 -45 -174 23 -241C75 -161 60 -56 0 0';path(d,col)
+ group();clip(d);path('M0 0C13 -101 -12 -136 23 -241L100 -240L100 30Z',lit)
+ for(let i=0;i<18;i++)path('M3 '+(-i*13)+'q29 -22 66 -73','#fff8ae24',2)
+ end();speck(d,-40,-240,100,240,460,'#06164142');end()}
+function fern(x,y,s,r,col){
+ group(x,y,s,r);let P=[79,-246,-16,-184,37,-104,0,0]
+ path('M79 -246C-16 -184 37 -104 0 0',col,4)
+ along(P,26,(x,y,z,a)=>{for(let k of [-1,1]){group(x,y,z,a+k*.98);path('M2 0C-10 -16 -37 -16 -56 0C-35 12 -16 14 2 0',col);end()}});end()}
+function duck(x,y,s,face,tilt){
+ group(x,y,s);dot(-6,86,85,'#07183c85',12)
+ for(let j of [-1,1]){group(j*22,73,1);c.scale(face,1);path('M-7 -12L7 -12L8 2Q32 6 28 13H-7Z','#ff7033');end()}
+ let front=1-abs(face)
+ if(front>.21){
+ group(0,0,1,0,1)
+ for(let k of [-1,1])dot(k*23,81,16,'#ff8127',6)
+ path('M-39 -10Q-50 46 -63 67Q0 82 63 67Q50 46 39 -10Z',sky(0,68,'#ffe959','#ffad14'))
+ for(let k of [-1,1])dot(k*45,35,15,'#ffbe13',29,k*-.29)
+ for(let j of [31,49])dot(0,j,4,ink)
+ dot(0,9,59,'#ed3745',13)
+ group(0,-42,1,.09*face)
+ dot(0,-11,75,sky(-85,55,'#fff65c','#ffbf17','#ff8414'),69)
+ dot(10*face,0,61,'#e67316',49)
+ dot(10*face,-2,59,white,46)
+ for(let k of [-1,1]){
+ dot(k*27+face*16,-6,8,ink,12)
+ dot(k*27+face*16+2,-10,3,white)
+ dot(k*38+face*15,12,10,'#ffa184',6)
+ }
+ dot(face*32,13,22,'#ff7628',11)
+ path('M'+(face*32-20)+' 12q20 8 40 0','#c83c31',2)
+ dot(face*8,-43,81,'#ffb516',10)
+ path('M-48 -59Q-30 -75 -9 -74','#fffb9b',6)
+ end();end()
+ }
+ group(0,0,1,0,+(front<=.21));c.scale(face<0?-1:1,1)
+ let flap=sin(t*4);
+ path('M-32 0Q-86 5 -125 26Q-103 28 -109 41Q-63 19 -28 28Z','#e63451')
+ group(-39,7,1,.09*flap);path('M0 0C-48 -37 -62 6 -106 -21L-100 -4L-114 3C-60 29 -48 -7 0 19','#ff5954');end()
+ let coat='M-47 -7C-46 20 -57 46 -67 64Q-12 88 55 64Q48 8 35 -7Z'
+ path(coat,sky(12,71,'#ffe643','#ffac17'));speck(coat,-65,0,125,78,560,'#cd511d54')
+ dot(-31,37,23,'#ef7d16',31,.57);dot(-27,32,23,'#ffcc20',30,.6)
+ for(let k of [30,50])dot(32,k,4,ink)
+ dot(-5,7,60,'#ed3745',14)
+ group(0,-42+2*sin(3*t),1,tilt)
+ let hood='M-77 0C-77 -50 -48 -83 2 -83C47 -83 72 -50 72 -7C72 39 43 54 -4 54C-51 54 -77 39 -77 0'
+ path(hood,sky(-80,46,'#fff25c','#ffcb0c','#ff8719'));speck(hood,-77,-80,150,134,980,'#e467204d')
+ dot(18,0,56,'#dc6416',48);dot(21,-2,53,white,45)
+ path('M55 4Q64 -7 77 0Q94 6 104 5Q101 25 64 21Z','#ff722b');path('M67 12Q84 16 101 9','#bf382b',2)
+ dot(10,18,13,'#ffa184',7)
+ let blink=1-.97* Math.max(...[1.32,2,17.6,24.2].map(v=>e(.11,0,abs(t-v))))
+ dot(37,-6,10,ink,14*blink);dot(40,-11,3.7,'white',3.7*blink)
+ if(t>22)for(let i=0;i<7;i++)dot(32+i*1.5,-2-2*sin(PI*i/6),.96,colors[i],1.9*blink)
+ path('M-72 -34C-44 -62 52 -64 93 -42C104 -36 98 -31 82 -33C42 -40 -19 -39 -72 -34','#ffb516')
+ path('M-61 -45Q-46 -69 -17 -71','#fff89c',6)
+ dot(-43,-8,5,'#fff183',10,.3);end();end();end()}
+function bow(){
+ let u=e(19,22.8);if(!u)return
+ group(684,610,1,0,e(19,20))
+ let a=-PI/2,b=u*1.58
+ for(let i=0;i<7;i++){let p=new Path2D();p.arc(0,0,457-i*15,a-b,a+b)
+ path(p,colors[i]+'20',64);path(p,colors[i],15.6)}
+ for(let j=0;j<1600;j++){let theta=a+(2*rnd()-1)*1.57,r=464-rnd()*105;if(abs(theta-a)<b)dot(r*cos(theta),r*sin(theta),rnd()*1.5,'#fff8dc48')}
+ for(let k of [-1,1]){for(let j=0;j<7;j++){
+ let r=457-15*j;dot(k*r*sin(b),-r*cos(b),6.5,colors[j]);dot(k*r*sin(b)-2,-r*cos(b)-2,2,white)
+ }glow(k*412*sin(b),-412*cos(b),111,'#ffffbcac');star(k*412*sin(b),-412*cos(b),36)}
+ for(let j=0;j<20;j++){let theta=a+(rnd()-.5)*2.98,r=345+rnd()*143;if(abs(theta-a)<b)star(r*cos(theta),r*sin(theta),4+10*pow(sin(t*2+j),6))}
+ end()}
+function world(){
+ seed=157;let pan=145*(1-e(.1,3.75))-27*e(21,27),day=.32+.68*e(18,23)
+ rect(0,0,1280,720,sky(0,560,'#0d2456','#256b96','#5cc9c5','#ffe59b'))
+ glow(20,310,500,'#ffcf7588')
+ group(pan*.15);for(let i=0;i<240;i++){let x=rnd()*1280,y=rnd()*430;dot(x,y,rnd()*1.6,'#ddfff689');if(i%18==0)star(x,y,3+rnd()*6)}
+ end()
+ bow();seed=77
+ group(pan*.26);cloud(-20+t*2,348,.9);cloud(1160-t,342,1.22);cloud(905+t*2,409,.34);cloud(278+t*2,392,.43)
+ end()
+ group(pan*.36)
+ let far='M-240 490C-90 460 18 324 128 324C279 324 320 467 455 467C578 467 592 384 675 384C733 384 796 446 850 446C990 446 1065 290 1245 290L1480 295V720H-240Z'
+ path(far,sky(300,516,'#59559e','#f89b94'));speck(far,-80,280,1450,250,4800,'#ffe4b547')
+ path('M467 469C586 452 618 376 675 384C624 415 653 428 597 470M810 466Q1096 277 1245 290Q1112 320 1050 441','#ffbd974f')
+ end()
+ group(pan*.52)
+ let mid='M-190 361C156 361 429 509 628 509C828 509 1081 370 1400 370V721H-190Z'
+ path(mid,sky(377,536,'#11618a','#299e9c'));speck(mid,0,370,1350,170,4400,'#0635604a')
+ along([628,509,828,509,1081,370,1400,370],13,(x,y,s)=>{let h=(y-510)*.35*rnd();dot(x,y+h*.6,10*s,'#196887',-h+5)})
+ rect(-250,509,1800,230,sky(509,661,'#fff7b9','#43cbd5','#236b9b'))
+ for(let i=0;i<110;i++){let y=rnd()*152;dot(664+(rnd()-.5)*(240+y*2),510+y,3+rnd()*30,'#fff6b784',1.3)}
+ path('M1420 417C1021 417 1044 524 707 537C1145 543 869 574 753 587L1420 652Z','#11416a')
+ path('M1420 507C1067 507 960 592 611 617L1420 683Z','#0a3059')
+ end()
+ group(pan)
+ let bank='M-250 410C33 410 162 532 404 577C581 610 603 656 784 760H-250Z'
+ path(bank,sky(467,729,'#45c095','#0c716d','#092652'));speck(bank,-100,441,811,282,9000,'#07245369')
+ along([560,642,370,554,106,537,-185,425],16,(x,y,s,a)=>{dot(x,y+8+rnd()*24,13*s,'#9ae383',3*s,a)})
+ for(let j=0;j<37;j++){let x=rnd()*500,y=550+rnd()*100+x*.13;line(x,y,x-5,y-24,'#133e62',2);dot(x-5,y-24,4,j%2?'#ff8764':'#ffd857',7,-.3)}
+ let turn=e(1.36,1.98),lift=e(1.98,3.3)
+ duck(289,569-31*sin(turn*PI)-6*sin(PI*e(21,22)),1,-cos(turn*PI),-.06-.32*lift+.04*sin(t*2))
+ end()
+ group(pan*1.65);group(-122-pan*.9,20)
+ for(let j=0;j<7;j++)plant(-75+32*j,747,.7+rnd()*.58,-.72+j*.25+.04*sin(t+j),ink,'#10436a')
+ fern(136,741,.91,.39+.05*sin(t),ink);fern(39,690,1.64,-.34,'#052449')
+ end();for(let j=0;j<10;j++)plant(926+j*45,796,.69+j*.081,-.87+j*.16+.04*sin(t+j),j%2?ink:'#09294a',j%2?'#11496a':'#12616b')
+ fern(1060,722,1.37,-.58+.04*sin(t),ink);fern(1191,672,1.57,.06,'#081b42')
+ for(let j=0;j<4;j++)plant(1320-j*54,-86,1.28-j*.19,3.91-j*.22+.025*sin(t),ink,'#11395e')
+ fern(1265,-16,1.48,3.01,ink)
+ end()
+ seed=71
+ group(0,0,1,0,1-.78*day);for(let i=0;i<157;i++){let s=rnd(),y=(rnd()*800+t*(71+99*s))%800,x=rnd()*1460-y*.18;line(x,y,x-2*s,y+11*s,'#a6fffe98',.7+s);if(i%13==0)dot(x,y,3*s,'#b8faff',4*s)}
+ end()
+}
+function bead(x,y,r){
+ group(x,y,r/246)
+ dot(0,0,246,grad(c.createRadialGradient(-92,-108,20,0,0,246),['#408bcb','#2354a2','#14367f','#16afd0']))
+ let p=new Path2D();p.arc(0,0,244,0,T);path(p,'#affffa',4);group();c.clip(p)
+ seed=123;for(let j=0;j<2900;j++){let a=rnd()*T,d=244-220*rnd()**2;dot(d*cos(a),d*sin(a),.6+rnd()*1.4,'#cdffff3d',.7,a+PI/2)}
+ for(let j=0;j<22;j++){let q=new Path2D();q.arc(0,0,242-3*j,.22+.024*j,2.99-.05*j);path(q,'#6befff56',1.1)}
+ end()
+ path('M-217 -62C-195 -151 -85 -204 -94 -174C-107 -141 -160 -142 -202 -49Q-227 -6 -217 -62','#bcffff93')
+ dot(-202,-4,9,'#afffff',16,.14);dot(135,-157,26,'#b2ffffa8',10,.72)
+ end()}
+function optics(){
+ let focus=e(3.25,5.06),pull=e(12.2,15.6),fade=e(17.95,20.5)
+ group(0,0,1,0,focus*(1-pull*.85)*(1-fade))
+ rect(0,0,1280,720,sky(0,720,'#091537','#182863','#09204a'))
+ glow(711,286,520,'#068ada77');seed=52
+ for(let j=0;j<380;j++){let x=rnd()*1300,y=rnd()*720;dot(x,y,rnd()*1.6,'#b3f7ff74');if(j%32==0)star(x,y,4+3*sin(t+j))}
+ end()
+ if(t>21||t<1.75)return
+ let R=mix(8,242,focus)*(1-pull)+6.6*pull,X=mix(684,738,focus*(1-pull)),Y=mix(153,293,focus*(1-pull))-49*(1-focus)*(1-e(2,3.6))
+ let E=289+37*cos(-.38+.04*sin(t*2))+6*sin(-.38+.04*sin(t*2)),F=527+2*sin(3*t)+37*sin(-.38+.04*sin(t*2))-6*cos(-.38+.04*sin(t*2)),i=1.035
+ function pts(x,y,r,j){
+ let a=.74-j*.021
+ for(let k=0;k<5;k++)a=Math.atan2(F-153-15*j-6.6*cos(a+i),684-E+6.6*sin(a+i))
+ // exit polar angle = pi - (i+a)
+ let q=(a+2*i)/4
+ return [[x-r*cos(i),y-r*sin(i)],[x+r*cos(i-2*q),y+r*sin(i-2*q)],[x-r*cos(i+a),y+r*sin(i+a)],a]}
+ function ray(A,B,col,w,u,h=0){
+ if(u<=0)return
+ let [x,y]=A,[xx,yy]=B,X=mix(x,xx,u),Y=mix(y,yy,u)
+ line(x,y,X,Y,col+'22',w*3);line(x,y,X,Y,col,w)
+ if(h>0){glow(X,Y,h*2,col+'99');dot(X,Y,h*.35,white)}}
+ group(0,0,1,0,e(1.75,2.3)*(1-e(19.1,20.75)))
+ let split=e(15.48,17.25),w=mix(4.1,1.9,pull)
+ for(let row=0;row<7;row++){
+ let vis=row?e(15.26+row*.19,15.78+row*.19):1;if(!vis)continue
+ let y=Y+row*15,r=R*vis
+ group(0,0,1,0,vis)
+ glow(X,y,r*1.48+12,'#40eeff88');bead(X,y,r)
+ let A=pts(X,y,r,0)[0]
+ let u=row?e(15.33+row*.19,15.73+row*.19):e(5,6.9)
+ group(0,0,1,0,1-.82*split)
+ ray([-10,A[1]],A,white,w*3,u,12*(1-pull)*u)
+ for(let m=0;m<4;m++){let x=((t*310+m*163)%652);if(x<A[0]*u)star(x,A[1],7*(1-pull))}
+ end()
+ for(let j=6;j>=0;j--){
+ let [a,b,d,angle]=pts(X,y,r,j),other=j!==row
+ let v=row?e(15.73+row*.19,15.82+row*.19):e(7,8.65),z=row?e(15.82+row*.19,15.91+row*.19):e(8.8,10.25),out=row?e(15.91+row*.19,16.75+row*.19):e(10.44,12.25)
+ let l=mix(356,d[0]-E,pull)-90*sin(PI*pull)
+ let dest=[d[0]-l,d[1]+l*Math.tan(angle)]
+ group(0,0,1,0,other?(1-e(14.6,16.35))*(row?.12:1):1)
+ ray(a,b,colors[j],w,v,v<1?6:0);ray(b,d,colors[j],w,z,z<1?6:0)
+ ray(d,dest,colors[j],w,out,6*out)
+ if(out===1&&!other){let h=(t*1.2)%1;star(mix(d[0],E,h),mix(d[1],dest[1],h),6*pull)}
+ end()
+ }
+ if(!row)for(let [n,tm] of [[0,6.9],[1,8.7],[2,10.34]]){let p=pts(X,y,r,3)[n];star(...p,32*e(.42,0,abs(t-tm)))}
+ end()
+ }
+ if(t<5.2)star(X-4,Y-5,24*(1-focus)*(1+.3*sin(t*8)))
+ if(pull>.9){glow(E,F,41,'#ffe18f77');star(E,F,13*e(15.37,15.72))}
+ end()
+}
+let captions=[
+[0,3.4,'雨还没停。转个身，就能看见彩虹？'],
+[3.5,6.61,'背对太阳，看一束阳光钻进雨滴。'],
+[6.66,8.96,'光入水时发生折射，紫光比红光弯得多。'],
+[9,10.64,'一部分光在水滴背面反射。'],
+[10.68,13.88,'出水时又拐一次，各种颜色分得更开了。'],
+[14,16.34,'这滴雨，把红光送进了眼睛。'],
+[16.42,19.36,'再低一点的雨滴，送来了橙光、黄光……'],
+[19.48,23.23,'同色光从相同的角度射来，连成一道弧。'],
+[23.36,26.61,'原来，背后是阳光，眼前的雨就有了颜色。']]
+function frame(sec,caption=true){
+ t=sec;c.setTransform(cv.width/1280,0,0,cv.width/1280,0,0);c.lineCap='round';c.lineJoin='round'
+ if(t<5.1||t>12.1)world();optics()
+ if(caption)for(let [a,b,txt] of captions)if(t>=a&&t<b){
+ group(0,0,1,0,Math.min(a?e(a,a+.16):1,e(b,b-.17)))
+ rect(0,577,1280,143,sky(577,720,'#03122d00','#03122dd4'))
+ c.fillStyle='white';c.shadowColor=ink;c.shadowBlur=7;c.font='bold 27px "Noto Sans CJK SC",sans-serif';c.textAlign='center';c.fillText(txt,640,671);end()}
+}
+let run=false,rate=1,pos=0,last=0
+function show(){frame(pos,subs);seek.value=pos;time.textContent=pos.toFixed(1)+' / 27'}
+function loop(now){if(!run)return;pos=Math.min(27,pos+(now-last)*rate/1000);last=now;show();if(pos>=27)toggle();else requestAnimationFrame(loop)}
+function toggle(){run=!run;play.textContent=run?'暂停':'播放';if(run){if(pos>=27)pos=0;last=performance.now();music.currentTime=pos;music.play().catch(()=>{});requestAnimationFrame(loop)}else music.pause()}
+play.onclick=cv.onclick=toggle;seek.oninput=()=>{pos=+seek.value;music.currentTime=pos;show()}
+speed.onclick=()=>{rate=rate==1?.5:1;speed.textContent=rate+'×';music.playbackRate=rate}
+cc.onclick=()=>{subs=!subs;cc.textContent=subs?'字幕开':'字幕关';show()}
+onkeydown=ev=>{if(ev.code=='Space'){ev.preventDefault();toggle()}}
+show()
+</script></html>
